@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ai Là Triệu Phú - Lớp Học</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #0c2461;
+            color: white;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        .layer { display: none; max-width: 900px; margin: 0 auto; padding: 20px; }
+        #layer-1 { display: block; margin-top: 100px; } 
+
+        .btn-main {
+            padding: 15px 40px; font-size: 22px; font-weight: bold; cursor: pointer;
+            background: #e55039; color: white; border: 3px solid #f6b93b; border-radius: 30px;
+            transition: 0.3s;
+        }
+        .btn-main:hover { background: #f6b93b; color: #0c2461; }
+        .btn-main:disabled { background: #555; border-color: #777; color: #999; cursor: not-allowed; }
+
+        h1 { font-size: 60px; color: #f6b93b; text-transform: uppercase; text-shadow: 3px 3px 10px #000; }
+
+        .input-group { margin-bottom: 20px; }
+        textarea { 
+            padding: 15px; font-size: 18px; border-radius: 10px; border: 2px solid #82ccdd; 
+            width: 80%; background: #1e3799; color: white; resize: vertical; outline: none;
+        }
+        textarea::placeholder { color: #ccc; }
+        .btn-add { padding: 12px 20px; font-size: 18px; background: #78e08f; border: none; cursor: pointer; font-weight: bold; border-radius: 5px; color: #000; margin: 5px;}
+        .btn-clear { background: #e74c3c; color: white; }
+        
+        .players-container { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; margin-top: 30px; }
+        .player-box {
+            background: #4a69bd; padding: 15px 25px; border-radius: 10px; font-size: 20px; font-weight: bold;
+            border: 3px solid transparent; transition: all 0.1s;
+        }
+        .player-box.active { border-color: #f1c40f; background: #e67e22; transform: scale(1.1); box-shadow: 0 0 15px #f1c40f;}
+        .player-box.selected { border-color: #fff; background: #2ecc71; transform: scale(1.2); color: black; box-shadow: 0 0 25px #2ecc71;}
+
+        .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .player-info { font-size: 22px; font-weight: bold; color: #2ecc71; }
+        .money-tree { font-size: 24px; font-weight: bold; color: #f1c40f; background: #000; padding: 10px 20px; border-radius: 10px; border: 2px solid #f1c40f;}
+        
+        .lifelines { display: flex; gap: 15px; margin-bottom: 20px; justify-content: center;}
+        .btn-lifeline { 
+            padding: 10px; border-radius: 50%; width: 60px; height: 60px; font-weight: bold; font-size: 16px;
+            background: #0a3d62; color: white; border: 2px solid #82ccdd; cursor: pointer;
+        }
+        .btn-lifeline:disabled { background: #555; color: #888; border-color: #555; text-decoration: line-through; cursor: not-allowed; }
+        .btn-lifeline.used { background: #e74c3c; border-color: #c0392b; text-decoration: line-through; }
+
+        .question-box {
+            font-size: 26px; font-weight: bold; padding: 40px 20px; background: #1e3799; 
+            border: 3px solid #60a3bc; border-radius: 15px; margin-bottom: 25px; line-height: 1.4;
+        }
+        .answers-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .btn-answer {
+            padding: 20px; font-size: 22px; cursor: pointer; border: 2px solid #60a3bc;
+            background-color: #0a3d62; color: white; border-radius: 40px; transition: 0.3s;
+            text-align: left; padding-left: 40px;
+        }
+        .btn-answer:hover { background-color: #f6b93b; color: black; font-weight: bold; }
+        .btn-answer.correct { background-color: #2ecc71 !important; color: black; border-color: #fff;}
+        .btn-answer.wrong { background-color: #e74c3c !important; color: white; border-color: #fff;}
+
+        #layer-4 h2 { font-size: 40px; color: #f1c40f; }
+        .result-text { font-size: 24px; line-height: 1.6; margin-bottom: 30px;}
+        
+        .status-kho {
+            font-size: 18px; color: #2ecc71; margin-top: 20px; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="layer-1" class="layer">
+        <h1>Ai Là Triệu Phú</h1>
+        <p style="font-size: 22px; margin-bottom: 50px;">Thử thách kiến thức Đa môn - Kho câu hỏi vô tận!</p>
+        <button class="btn-main" onclick="chuyenLayer(1, 2)">Bắt Đầu Chơi</button>
+    </div>
+
+    <div id="layer-2" class="layer">
+        <h2 style="font-size: 30px; color: #f6b93b;">CẬP NHẬT DANH SÁCH NGƯỜI CHƠI</h2>
+        <div class="input-group">
+            <textarea id="input-ten" rows="6" placeholder="Copy cột tên từ Excel và dán vào đây...&#10;(Mỗi học sinh một dòng, hoặc cách nhau bằng dấu phẩy)"></textarea>
+            <br><br>
+            <button class="btn-add" onclick="themNhieuNguoiChoi()">Thêm Cả Danh Sách</button>
+            <button class="btn-add btn-clear" onclick="xoaDanhSach()">Xóa Làm Lại</button>
+        </div>
+        
+        <div class="players-container" id="danh-sach-hien-thi"></div>
+        <br>
+        <div id="kho-status" class="status-kho">Trạng thái kho: Đang tính toán...</div>
+        <br>
+        <button class="btn-main" id="btn-quay-so" onclick="batDauQuaySo()" style="display: none;">Quay Chọn Người Chơi (15s)</button>
+    </div>
+
+    <div id="layer-3" class="layer">
+        <div class="game-header">
+            <div class="player-info" id="thong-tin-nguoi-choi">👤 Đang tải...</div>
+            <div class="money-tree" id="moc-tien-thuong">0 VNĐ</div>
+        </div>
+        
+        <div class="lifelines">
+            <button class="btn-lifeline" id="help-50" onclick="dungTroGiup('50')" title="50:50">50:50</button>
+            <button class="btn-lifeline" id="help-call" onclick="dungTroGiup('call')" title="Gọi người thân">📞</button>
+            <button class="btn-lifeline" id="help-aud" onclick="dungTroGiup('aud')" title="Hỏi khán giả">👥</button>
+            <button class="btn-lifeline" id="help-change" onclick="dungTroGiup('change')" title="Đổi câu hỏi">🔄</button>
+        </div>
+
+        <div class="question-box" id="cau-hoi-text">Nội dung câu hỏi</div>
+        
+        <div class="answers-grid">
+            <button class="btn-answer" id="btn-A" onclick="chonDapAn('A')">A.</button>
+            <button class="btn-answer" id="btn-B" onclick="chonDapAn('B')">B.</button>
+            <button class="btn-answer" id="btn-C" onclick="chonDapAn('C')">C.</button>
+            <button class="btn-answer" id="btn-D" onclick="chonDapAn('D')">D.</button>
+        </div>
+    </div>
+
+    <div id="layer-4" class="layer">
+        <h2 id="tieude-ketqua">Trò chơi kết thúc!</h2>
+        <div class="result-text" id="noidung-ketqua"></div>
+        <button class="btn-main" id="btn-chon-ke-tiep" onclick="quayLaiChonNguoi()">Tự Động Chọn Người Chơi Kế Tiếp</button>
+    </div>
+
+    <script>
+        let danhSachNguoiChoi = [];
+        let nguoiChoiHienTai = "";
+        let cauHienTai = 0;
+        let dangTraLoi = false;
+        let nganHangCauHoiHienTai = []; 
+        
+        const mocTien = ["200.000", "400.000", "600.000", "1.000.000", "2.000.000", "3.000.000", "6.000.000", "10.000.000", "14.000.000", "22.000.000", "30.000.000", "40.000.000", "60.000.000", "85.000.000", "150.000.000"];
+
+        // --- 1. KHO DỮ LIỆU GỐC (MASTER) KHÔNG BAO GIỜ BỊ XÓA ---
+        const KHO_DE_GOC = [
+            { mon: "Toán học", q: "Kết quả của phép tính 15 + 25 là bao nhiêu?", a: "30", b: "40", c: "50", d: "60", correct: "B" },
+            { mon: "Khoa học", q: "Loài động vật nào sau đây đẻ trứng?", a: "Chó", b: "Mèo", c: "Gà", d: "Cá voi", correct: "C" },
+            { mon: "Địa lý", q: "Thủ đô của nước Việt Nam là gì?", a: "Hà Nội", b: "Hải Phòng", c: "Đà Nẵng", d: "TP. Hồ Chí Minh", correct: "A" },
+            { mon: "Văn học", q: "Tác phẩm 'Truyện Kiều' do ai sáng tác?", a: "Nguyễn Du", b: "Nguyễn Trãi", c: "Nam Cao", d: "Hồ Xuân Hương", correct: "A" },
+            { mon: "Lịch sử", q: "Bác Hồ đọc bản Tuyên ngôn độc lập vào ngày tháng nào?", a: "30/4", b: "1/5", c: "2/9", d: "19/8", correct: "C" },
+            { mon: "Toán học", q: "Số tự nhiên nhỏ nhất là số mấy?", a: "1", b: "0", c: "-1", d: "2", correct: "B" },
+            { mon: "Khoa học", q: "Cơ quan nào bơm máu đi khắp cơ thể?", a: "Phổi", b: "Gan", c: "Tim", d: "Dạ dày", correct: "C" },
+            { mon: "Địa lý", q: "Việt Nam có hình dạng giống chữ cái nào?", a: "Chữ S", b: "Chữ V", c: "Chữ C", d: "Chữ L", correct: "A" },
+            { mon: "Âm nhạc", q: "Quốc ca Việt Nam có tên gọi khác là gì?", a: "Lên đàng", b: "Tiến quân ca", c: "Quốc tế ca", d: "Mùa xuân trên TP HCM", correct: "B" },
+            { mon: "Vật lý", q: "Vật nào sau đây có khả năng hút sắt?", a: "Thủy tinh", b: "Nhựa", c: "Nam châm", d: "Gỗ", correct: "C" }
+        ];
+
+        const KHO_TRUNG_BINH_GOC = [
+            { mon: "Vật lý", q: "Đơn vị đo lực trong hệ SI là gì?", a: "Ampe", b: "Vôn", c: "Niutơn", d: "Oát", correct: "C" },
+            { mon: "Hóa học", q: "Ký hiệu hóa học của nguyên tố Vàng là gì?", a: "Ag", b: "Au", c: "Fe", d: "Cu", correct: "B" },
+            { mon: "Khoa học", q: "Hành tinh nào gần Mặt Trời nhất?", a: "Sao Kim", b: "Sao Mộc", c: "Sao Hỏa", d: "Sao Thủy", correct: "D" },
+            { mon: "Toán học", q: "Căn bậc hai của 144 là bao nhiêu?", a: "10", b: "12", c: "14", d: "16", correct: "B" },
+            { mon: "Lịch sử", q: "Chiến thắng Điện Biên Phủ diễn ra vào năm nào?", a: "1945", b: "1954", c: "1975", d: "1930", correct: "B" },
+            { mon: "Địa lý", q: "Biển Đông là một phần của đại dương nào?", a: "Thái Bình Dương", b: "Đại Tây Dương", c: "Ấn Độ Dương", d: "Bắc Băng Dương", correct: "A" },
+            { mon: "Văn học", q: "Bài thơ 'Nam quốc sơn hà' được mệnh danh là gì?", a: "Bản tuyên ngôn độc lập đầu tiên", b: "Khúc tráng ca", c: "Thiên cổ hùng văn", d: "Hịch cứu nước", correct: "A" },
+            { mon: "Sinh học", q: "Nhiễm sắc thể ở người bình thường có bao nhiêu cặp?", a: "21", b: "22", c: "23", d: "24", correct: "C" },
+            { mon: "Tin học", q: "Đâu là tên của một hệ điều hành máy tính?", a: "Microsoft Word", b: "Windows", c: "Google Chrome", d: "Bàn phím", correct: "B" },
+            { mon: "Hóa học", q: "Công thức hóa học của nước là gì?", a: "HO", b: "H2O2", c: "CO2", d: "H2O", correct: "D" }
+        ];
+
+        const KHO_KHO_GOC = [
+            { mon: "Văn học", q: "Nhân vật Chí Phèo là sáng tạo của nhà văn nào?", a: "Vũ Trọng Phụng", b: "Nam Cao", c: "Thạch Lam", d: "Ngô Tất Tố", correct: "B" },
+            { mon: "Địa lý", q: "Đỉnh núi cao nhất thế giới Everest thuộc dãy núi nào?", a: "Andes", b: "Alps", c: "Himalaya", d: "Rocky", correct: "C" },
+            { mon: "Hóa học", q: "Kim loại duy nhất ở thể lỏng ở nhiệt độ thường là?", a: "Nhôm", b: "Kẽm", c: "Thủy ngân", d: "Chì", correct: "C" },
+            { mon: "Vật lý", q: "Gia tốc trọng trường (g) trên bề mặt Trái Đất xấp xỉ bao nhiêu?", a: "9.8 m/s²", b: "10.5 m/s²", c: "8.9 m/s²", d: "11.2 m/s²", correct: "A" },
+            { mon: "Khoa học", q: "Ai là người đầu tiên bay vào vũ trụ?", a: "Neil Armstrong", b: "Yuri Gagarin", c: "Phạm Tuân", d: "Buzz Aldrin", correct: "B" },
+            { mon: "Lịch sử", q: "Hiệp định Paris chấm dứt chiến tranh tại Việt Nam ký năm nào?", a: "1968", b: "1972", c: "1973", d: "1975", correct: "C" },
+            { mon: "Toán học", q: "Đạo hàm của sin(x) là gì?", a: "cos(x)", b: "-cos(x)", c: "tan(x)", d: "-sin(x)", correct: "A" },
+            { mon: "Thiên văn", q: "Thiên hà chứa hệ Mặt Trời của chúng ta tên là gì?", a: "Andromeda", b: "Milky Way", c: "Triangulum", d: "Centaurus A", correct: "B" },
+            { mon: "Văn học", q: "Ai được UNESCO công nhận là Danh nhân văn hóa thế giới?", a: "Hồ Xuân Hương", b: "Nguyễn Khuyến", c: "Nguyễn Đình Chiểu", d: "Nguyễn Trãi", correct: "D" },
+            { mon: "Lịch sử thế giới", q: "Đế quốc La Mã chính thức sụp đổ vào thế kỷ thứ mấy?", a: "Thế kỷ III", b: "Thế kỷ IV", c: "Thế kỷ V", d: "Thế kỷ VI", correct: "C" }
+        ];
+
+        let cauHoiDuPhong = { mon: "Dự phòng", q: "Đại dương lớn nhất trên thế giới là?", a: "Đại Tây Dương", b: "Ấn Độ Dương", c: "Thái Bình Dương", d: "Bắc Băng Dương", correct: "C" };
+
+        // --- 2. KHO SỬ DỤNG (Bị xóa dần và tự động nạp lại) ---
+        let khoDeDung = [...KHO_DE_GOC];
+        let khoTrungBinhDung = [...KHO_TRUNG_BINH_GOC];
+        let khoKhoDung = [...KHO_KHO_GOC];
+
+        // --- 3. THUẬT TOÁN BỐC VÀ TỰ ĐỘNG NẠP KHO ---
+        function rutNgauNhienVaXoa(kho, soLuong) {
+            let ketQua = [];
+            for (let i = 0; i < soLuong; i++) {
+                let viTri = Math.floor(Math.random() * kho.length);
+                let cauDuocChon = kho.splice(viTri, 1)[0]; 
+                ketQua.push(cauDuocChon);
+            }
+            return ketQua;
+        }
+
+        function kiemTraVaNapKho() {
+            let thongBaoNap = [];
+            // Nếu dưới 5 câu thì nạp lại toàn bộ từ kho gốc để trộn chung
+            if (khoDeDung.length < 5) {
+                khoDeDung = [...KHO_DE_GOC];
+                thongBaoNap.push("Dễ");
+            }
+            if (khoTrungBinhDung.length < 5) {
+                khoTrungBinhDung = [...KHO_TRUNG_BINH_GOC];
+                thongBaoNap.push("Trung Bình");
+            }
+            if (khoKhoDung.length < 5) {
+                khoKhoDung = [...KHO_KHO_GOC];
+                thongBaoNap.push("Khó");
+            }
+            return thongBaoNap;
+        }
+
+        function taoBoCauHoiMoi() {
+            // Kiểm tra và tự nạp trước khi rút
+            kiemTraVaNapKho(); 
+            
+            nganHangCauHoiHienTai = [
+                ...rutNgauNhienVaXoa(khoDeDung, 5),
+                ...rutNgauNhienVaXoa(khoTrungBinhDung, 5),
+                ...rutNgauNhienVaXoa(khoKhoDung, 5)
+            ];
+            capNhatTrangThaiKho();
+        }
+
+        function capNhatTrangThaiKho() {
+            let khoDaNap = kiemTraVaNapKho(); // Kiểm tra xem có vừa tự nạp không
+            
+            let txt = document.getElementById('kho-status');
+            txt.innerText = `Kho hiện tại có: ${khoDeDung.length} Dễ | ${khoTrungBinhDung.length} Trung Bình | ${khoKhoDung.length} Khó.`;
+            txt.style.color = "#2ecc71";
+            
+            if (khoDaNap.length > 0) {
+                txt.innerText += ` (Hệ thống vừa TỰ ĐỘNG NẠP LẠI kho: ${khoDaNap.join(", ")})`;
+                txt.style.color = "#f1c40f"; // Đổi màu vàng để báo hiệu tự nạp
+            }
+        }
+
+        // --- CÁC HÀM XỬ LÝ GIAO DIỆN ---
+        function chuyenLayer(tu, sang) {
+            document.getElementById(`layer-${tu}`).style.display = 'none';
+            document.getElementById(`layer-${sang}`).style.display = 'block';
+            if(sang === 2) capNhatTrangThaiKho(); 
+        }
+
+        function themNhieuNguoiChoi() {
+            let vanBan = document.getElementById('input-ten').value;
+            if (vanBan.trim() === "") return;
+
+            let mangTen = vanBan.split(/[\n,]+/);
+            mangTen.forEach(ten => {
+                let tenSua = ten.trim();
+                if (tenSua !== "" && !danhSachNguoiChoi.includes(tenSua)) {
+                    danhSachNguoiChoi.push(tenSua);
+                }
+            });
+
+            capNhatGiaoDienDanhSach();
+            document.getElementById('input-ten').value = ""; 
+            kiemTraHienThiNutQuay();
+        }
+
+        function xoaDanhSach() {
+            if (confirm("Thầy có chắc chắn muốn xóa toàn bộ danh sách lớp hiện tại không?")) {
+                danhSachNguoiChoi = [];
+                capNhatGiaoDienDanhSach();
+                kiemTraHienThiNutQuay();
+            }
+        }
+
+        function capNhatGiaoDienDanhSach() {
+            let container = document.getElementById('danh-sach-hien-thi');
+            container.innerHTML = "";
+            danhSachNguoiChoi.forEach((ten, index) => {
+                container.innerHTML += `<div class="player-box" id="player-${index}">${ten}</div>`;
+            });
+        }
+        
+        function kiemTraHienThiNutQuay() {
+            let btnQuay = document.getElementById('btn-quay-so');
+            if (danhSachNguoiChoi.length > 0) {
+                btnQuay.style.display = 'inline-block';
+            } else {
+                btnQuay.style.display = 'none';
+            }
+        }
+
+        function batDauQuaySo() {
+            if (danhSachNguoiChoi.length === 0) {
+                alert("Danh sách đang trống!"); return;
+            }
+            
+            let btnQuay = document.getElementById('btn-quay-so');
+            btnQuay.disabled = true;
+            btnQuay.innerText = "Đang quay...";
+
+            let boxes = document.querySelectorAll('.player-box');
+            let thoiGianTong = 15000; 
+            let tocDo = 100; 
+            let curIndex = 0;
+            let timeElapsed = 0;
+
+            boxes.forEach(b => b.classList.remove('active', 'selected'));
+
+            let interval = setInterval(() => {
+                boxes.forEach(b => b.classList.remove('active')); 
+                boxes[curIndex].classList.add('active'); 
+                
+                curIndex++;
+                if (curIndex >= boxes.length) curIndex = 0;
+                
+                timeElapsed += tocDo;
+                
+                if (timeElapsed >= thoiGianTong) {
+                    clearInterval(interval);
+                    
+                    boxes.forEach(b => b.classList.remove('active'));
+                    let winnerIndex = Math.floor(Math.random() * danhSachNguoiChoi.length);
+                    let winnerBox = document.getElementById(`player-${winnerIndex}`);
+                    
+                    winnerBox.classList.add('selected'); 
+                    nguoiChoiHienTai = danhSachNguoiChoi[winnerIndex];
+                    btnQuay.innerText = "Quay Chọn Người Chơi (15s)";
+                    btnQuay.disabled = false;
+
+                    setTimeout(() => {
+                        khoiTaoGame();
+                        chuyenLayer(2, 3);
+                    }, 3000);
+                }
+            }, tocDo);
+        }
+
+        function khoiTaoGame() {
+            cauHienTai = 0;
+            dangTraLoi = false;
+            
+            // TẠO BỘ ĐỀ MỚI - Đồng thời rút khỏi kho
+            taoBoCauHoiMoi(); 
+
+            document.getElementById('thong-tin-nguoi-choi').innerText = `👤 ${nguoiChoiHienTai}`;
+            
+            let lifelines = ['50', 'call', 'aud', 'change'];
+            lifelines.forEach(id => {
+                let btn = document.getElementById(`help-${id}`);
+                btn.disabled = false;
+                btn.classList.remove('used');
+            });
+            
+            hienThiCauHoi();
+        }
+
+        function hienThiCauHoi() {
+            if (cauHienTai >= 15) {
+                hienThiTongKet(true);
+                return;
+            }
+
+            dangTraLoi = true;
+            let data = nganHangCauHoiHienTai[cauHienTai];
+            
+            document.getElementById('moc-tien-thuong').innerText = `Câu ${cauHienTai + 1} (${data.mon}): ${mocTien[cauHienTai]} VNĐ`;
+            document.getElementById('cau-hoi-text').innerText = data.q;
+            
+            let cacNut = ['A', 'B', 'C', 'D'];
+            cacNut.forEach(x => {
+                let btn = document.getElementById(`btn-${x}`);
+                btn.className = "btn-answer"; 
+                btn.style.visibility = "visible";
+                btn.innerHTML = `<b>${x}.</b> ${data[x.toLowerCase()]}`;
+            });
+        }
+
+        function chonDapAn(dapAnChon) {
+            if (!dangTraLoi) return;
+            dangTraLoi = false; 
+            
+            let btnChon = document.getElementById(`btn-${dapAnChon}`);
+            let data = nganHangCauHoiHienTai[cauHienTai];
+            let btnDung = document.getElementById(`btn-${data.correct}`);
+
+            if (dapAnChon === data.correct) {
+                btnChon.classList.add('correct'); 
+                setTimeout(() => {
+                    cauHienTai++;
+                    hienThiCauHoi();
+                }, 2000);
+            } else {
+                btnChon.classList.add('wrong'); 
+                btnDung.classList.add('correct'); 
+                setTimeout(() => {
+                    hienThiTongKet(false, data.correct);
+                }, 3000);
+            }
+        }
+
+        function dungTroGiup(loai) {
+            let btn = document.getElementById(`help-${loai}`);
+            btn.disabled = true;
+            btn.classList.add('used');
+            
+            let data = nganHangCauHoiHienTai[cauHienTai];
+            let dung = data.correct;
+            let cacDapAn = ['A', 'B', 'C', 'D'];
+            
+            if (loai === '50') {
+                let sai = cacDapAn.filter(x => x !== dung).sort(() => 0.5 - Math.random()).slice(0, 2);
+                sai.forEach(x => { document.getElementById(`btn-${x}`).style.visibility = 'hidden'; });
+            } 
+            else if (loai === 'call') {
+                alert(`📞 Đang gọi điện thoại...\nNgười thân nói: "Thầy ơi em nghĩ đáp án đúng là ${dung} ạ!"`);
+            } 
+            else if (loai === 'aud') {
+                alert(`👥 Kết quả hỏi ý kiến khán giả trong lớp:\nPhần lớn các bạn chọn đáp án ${dung}!`);
+            } 
+            else if (loai === 'change') {
+                alert("🔄 Đã đổi sang câu hỏi dự phòng!");
+                nganHangCauHoiHienTai[cauHienTai] = cauHoiDuPhong;
+                hienThiCauHoi();
+            }
+        }
+
+        function hienThiTongKet(chienThang, dapAnDung = "") {
+            chuyenLayer(3, 4);
+            let tieuDe = document.getElementById('tieude-ketqua');
+            let noiDung = document.getElementById('noidung-ketqua');
+
+            let mocAnToan = 0;
+            if (cauHienTai >= 10) mocAnToan = 9; 
+            else if (cauHienTai >= 5) mocAnToan = 4; 
+            else mocAnToan = -1; 
+
+            let tienThuong = mocAnToan >= 0 ? mocTien[mocAnToan] : "0";
+
+            if (chienThang) {
+                tieuDe.innerText = "🎉 XUẤT SẮC!";
+                tieuDe.style.color = "#2ecc71";
+                noiDung.innerHTML = `Chúc mừng <b>${nguoiChoiHienTai}</b> đã vượt qua cả 15 câu hỏi.<br>Trở thành TRIỆU PHÚ với giải thưởng <b>150.000.000 VNĐ</b>!`;
+            } else {
+                tieuDe.innerText = "❌ RẤT TIẾC!";
+                tieuDe.style.color = "#e74c3c";
+                noiDung.innerHTML = `Đáp án đúng là <b>${dapAnDung}</b>.<br>Bạn <b>${nguoiChoiHienTai}</b> phải dừng cuộc chơi ở câu số ${cauHienTai + 1}.<br><br>Tiền thưởng ra về: <b>${tienThuong} VNĐ</b>.`;
+            }
+        }
+
+        function quayLaiChonNguoi() {
+            danhSachNguoiChoi = danhSachNguoiChoi.filter(ten => ten !== nguoiChoiHienTai);
+            capNhatGiaoDienDanhSach();
+            
+            chuyenLayer(4, 2); 
+
+            if (danhSachNguoiChoi.length > 0) {
+                kiemTraHienThiNutQuay();
+                setTimeout(() => {
+                    batDauQuaySo();
+                }, 500);
+            } else {
+                kiemTraHienThiNutQuay();
+                alert("Đã hết danh sách học sinh! Thầy vui lòng nạp thêm danh sách mới.");
+            }
+        }
+    </script>
+</body>
+</html>
